@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Briefcase, CalendarClock } from "lucide-react";
+import { Briefcase, ChevronRight } from "lucide-react";
 import { useMyJobs } from "@/hooks/use-jobs";
-import { Button } from "@/components/ui/button";
-import { EmptyState, JobStatusBadge, PageHeader, Skeleton } from "@/components/page-kit";
-import { cn } from "@/lib/utils";
-import { deadlineText, money } from "@/lib/format";
+import { Skeleton } from "@/components/page-kit";
+import { EmptyNote, PageHead, Panel, StatusDot, UnderlineTabs } from "@/components/worker/ui";
+import { JOB_STATUS } from "@/lib/constants";
+import { useCurrency } from "@/lib/currency";
+import { deadlineText } from "@/lib/format";
 import type { JobStatus } from "@/lib/types";
 
 type Tab = "all" | "bidding" | "active" | "submitted" | "done";
@@ -19,16 +20,9 @@ const GROUPS: Record<Exclude<Tab, "all">, JobStatus[]> = {
   done: ["completed"],
 };
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "bidding", label: "Bidding" },
-  { id: "active", label: "In progress" },
-  { id: "submitted", label: "Submitted" },
-  { id: "done", label: "Completed" },
-];
-
 export default function MyJobsPage() {
   const { jobs, isLoading } = useMyJobs();
+  const { fmt } = useCurrency();
   const [tab, setTab] = useState<Tab>("all");
 
   const counts = useMemo(() => {
@@ -44,83 +38,76 @@ export default function MyJobsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My jobs" description="Track your bids, active work and finished jobs." />
+      <PageHead eyebrow="Workspace" title="My jobs" description="Everything you've bid on, in one place." />
 
-      {isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-        </div>
-      ) : jobs.length === 0 ? (
-        <EmptyState
-          icon={Briefcase}
-          title="No jobs yet"
-          text="Jobs you bid on will show up here so you can track them."
-          action={
-            <Link href="/worker/dashboard">
-              <Button className="rounded-xl">Find work</Button>
-            </Link>
-          }
-        />
-      ) : (
-        <>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition",
-                  tab === t.id
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                )}
-              >
-                {t.label}
-                <span className={cn("rounded-full px-1.5 text-xs", tab === t.id ? "bg-white/20" : "bg-muted")}>
-                  {counts[t.id]}
-                </span>
-              </button>
-            ))}
+      <UnderlineTabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "all", label: "All", count: counts.all },
+          { id: "bidding", label: "Bidding", count: counts.bidding },
+          { id: "active", label: "In progress", count: counts.active },
+          { id: "submitted", label: "Submitted", count: counts.submitted },
+          { id: "done", label: "Completed", count: counts.done },
+        ]}
+      />
+
+      <Panel flush>
+        {isLoading ? (
+          <div className="p-5">
+            <Skeleton className="mb-3 h-14" />
+            <Skeleton className="mb-3 h-14" />
+            <Skeleton className="h-14" />
           </div>
-
-          {visible.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">Nothing in this category.</p>
-          ) : (
-            <div className="grid gap-3">
-              {visible.map((job) => (
-                <Link
-                  key={job.id}
-                  href={`/worker/jobs/${job.id}`}
-                  className="group block rounded-2xl border bg-card p-5 shadow-sm transition hover:shadow-md"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="truncate font-semibold group-hover:text-primary">{job.title}</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">by {job.client_username}</p>
-                    </div>
-                    <JobStatusBadge status={job.status} />
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t pt-4">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                        {job.agreed_price ? "Agreed price" : "Budget"}
-                      </p>
-                      <p className="text-sm font-semibold">
-                        {job.agreed_price ? money(job.agreed_price) : `${money(job.budget_min)} – ${money(job.budget_max)}`}
-                      </p>
-                    </div>
-                    <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <CalendarClock className="h-3.5 w-3.5" /> {deadlineText(job.deadline)}
-                    </p>
-                  </div>
+        ) : visible.length === 0 ? (
+          <EmptyNote
+            icon={Briefcase}
+            title={jobs.length === 0 ? "No jobs yet" : "Nothing in this view"}
+            text={jobs.length === 0 ? "Jobs you bid on will appear here." : undefined}
+            action={
+              jobs.length === 0 && (
+                <Link href="/worker/dashboard" className="text-sm font-medium text-primary hover:underline">
+                  Find work
                 </Link>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+              )
+            }
+          />
+        ) : (
+          <ul className="divide-y">
+            {visible.map((job) => {
+              const s = JOB_STATUS[job.status] ?? { label: job.status, tone: "neutral" as const };
+              return (
+                <li key={job.id}>
+                  <Link
+                    href={`/worker/jobs/${job.id}`}
+                    className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-5 py-4 transition-colors hover:bg-muted/40 sm:grid-cols-[1fr_140px_150px_auto]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium group-hover:text-primary">{job.title}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {job.client_username} · Due {deadlineText(job.deadline)}
+                      </p>
+                    </div>
+                    <div className="hidden sm:block">
+                      <StatusDot tone={s.tone}>{s.label}</StatusDot>
+                    </div>
+                    <p className="text-right text-sm font-semibold tabular-nums sm:text-left">
+                      {fmt(job.agreed_price ?? job.budget_max)}
+                      <span className="block text-[11px] font-normal text-muted-foreground">
+                        {job.agreed_price ? "Agreed" : "Budget max"}
+                      </span>
+                    </p>
+                    <ChevronRight className="hidden h-4 w-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary sm:block" />
+                    <div className="sm:hidden">
+                      <StatusDot tone={s.tone}>{s.label}</StatusDot>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

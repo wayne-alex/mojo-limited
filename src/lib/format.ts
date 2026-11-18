@@ -60,3 +60,9 @@ export function initials(name: string | null | undefined): string {
 export function pluralize(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** Passes are whole numbers, but the API returns "43.00". */
+export function passes(v: string | number | null | undefined): string {
+  const n = typeof v === "string" ? parseFloat(v) : v;
+  return n === null || n === undefined || Number.isNaN(n) ? "0" : String(Math.floor(n));
+}

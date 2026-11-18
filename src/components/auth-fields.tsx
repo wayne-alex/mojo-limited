@@ -1,7 +1,7 @@
 "use client";
 
 import { ComponentProps, ReactNode, useState } from "react";
-import { Eye, EyeOff, type LucideIcon } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, type LucideIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ export function IconInput({ icon: Icon, className, ...props }: IconInputProps) {
   return (
     <div className="relative">
       <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-      <Input className={cn("h-11 rounded-xl bg-background pl-10", className)} {...props} />
+      <Input className={cn("h-10 rounded-lg bg-background pl-10", className)} {...props} />
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function PasswordInput({
       <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type={show ? "text" : "password"}
-        className={cn("h-11 rounded-xl bg-background pl-10 pr-11", className)}
+        className={cn("h-10 rounded-lg bg-background pl-10 pr-11", className)}
         {...props}
       />
       <button
@@ -86,6 +86,19 @@ export function PasswordStrength({ password }: { password: string }) {
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{labels[score]}</p>
+    </div>
+  );
+}
+
+export function FormError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-lg border border-l-[3px] border-l-red-500 bg-card px-3.5 py-2.5 text-sm"
+    >
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+      <span>{message}</span>
     </div>
   );
 }

@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Lock, User as UserIcon, AlertCircle } from "lucide-react";
+import { Lock, User as UserIcon } from "lucide-react";
 import { api, extractError } from "@/lib/api";
 import { setTokens } from "@/lib/auth";
 import { AuthShell } from "@/components/auth-form";
-import { Field, IconInput, PasswordInput } from "@/components/auth-fields";
+import { Field, FormError, IconInput, PasswordInput } from "@/components/auth-fields";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
 import type { AuthResponse } from "@/lib/types";
@@ -44,27 +44,20 @@ export default function LoginPage() {
 
   return (
     <AuthShell
+      eyebrow="Sign in"
       title="Welcome back"
-      subtitle="Sign in to pick up where you left off."
+      subtitle="Pick up where you left off."
       footer={
         <>
           New to Mojo?{" "}
-          <Link className="font-medium text-primary hover:underline" href="/register">
+          <Link className="font-medium text-foreground underline underline-offset-4 hover:text-primary" href="/register">
             Create an account
           </Link>
         </>
       }
     >
       <form className="space-y-5" onSubmit={onSubmit}>
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        <FormError message={error} />
 
         <Field label="Username" htmlFor="username">
           <IconInput
@@ -84,14 +77,14 @@ export default function LoginPage() {
             id="password"
             icon={Lock}
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder="Your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </Field>
 
-        <Button className="h-11 w-full rounded-xl text-[15px] font-semibold" disabled={loading} type="submit">
+        <Button className="h-10 w-full rounded-lg text-sm font-semibold" disabled={loading} type="submit">
           {loading ? "Signing in…" : "Sign in"}
         </Button>
       </form>

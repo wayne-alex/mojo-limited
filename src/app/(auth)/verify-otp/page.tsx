@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertCircle, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { api, extractError } from "@/lib/api";
 import { maskPhone } from "@/lib/phone";
 import { AuthShell } from "@/components/auth-form";
+import { FormError } from "@/components/auth-fields";
 import { OtpInput } from "@/components/otp-input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
@@ -29,13 +30,18 @@ export default function VerifyOtpPage() {
     router.replace(role === "admin" ? "/admin/dashboard" : `/${role}/dashboard`);
   }, [router, user?.role]);
 
-  async function sendCode() {
+  async function request(kind: "issue" | "resend") {
+    setError(null);
     try {
-      await api.post("/api/auth/otp/issue/", { purpose: "signup" });
-      toast.success("Code sent via WhatsApp");
+      const res = await api.post(`/api/auth/otp/${kind}/`, { purpose: "signup" });
+      // Debug aid: open the browser console to see exactly what the backend replied.
+      console.info(`[otp] ${kind} ->`, res.status, res.data, "| number on account:", user?.phone);
+      const msg = (res.data?.detail ?? res.data?.message) as string | undefined;
+      toast.success(msg || (kind === "issue" ? "Code sent via WhatsApp" : "New code sent"));
       setSent(true);
       setCooldown(RESEND_SECONDS);
     } catch (err) {
+      console.warn(`[otp] ${kind} failed`, err);
       setError(extractError(err));
     }
   }
@@ -43,7 +49,7 @@ export default function VerifyOtpPage() {
   useEffect(() => {
     if (user && !issued.current) {
       issued.current = true;
-      sendCode();
+      request("issue");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -71,24 +77,14 @@ export default function VerifyOtpPage() {
     }
   }
 
-  async function resend() {
-    setError(null);
-    try {
-      await api.post("/api/auth/otp/resend/", { purpose: "signup" });
-      toast.success("New code sent");
-      setCooldown(RESEND_SECONDS);
-    } catch (err) {
-      setError(extractError(err));
-    }
-  }
-
   return (
     <AuthShell
+      eyebrow="Step 2 of 2"
       title="Verify your phone"
       subtitle={
         sent ? (
           <>
-            Enter the 6-digit code we sent to <span className="font-medium text-foreground">{maskPhone(user?.phone)}</span> on WhatsApp.
+            We sent a 6-digit code to <span className="font-medium text-foreground">{maskPhone(user?.phone)}</span> on WhatsApp.
           </>
         ) : (
           "Sending your code…"
@@ -96,44 +92,28 @@ export default function VerifyOtpPage() {
       }
     >
       <form className="space-y-5" onSubmit={onSubmit}>
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <MessageCircle className="h-6 w-6" />
-        </div>
+        <FormError message={error} />
 
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <MessageCircle className="h-4 w-4" /> Check WhatsApp, not SMS. It can take up to a minute.
+        </div>
 
         <OtpInput value={code} onChange={setCode} disabled={loading} />
 
-        <Button
-          className="h-11 w-full rounded-xl text-[15px] font-semibold"
-          disabled={loading || code.length !== 6}
-          type="submit"
-        >
+        <Button className="h-10 w-full rounded-lg text-sm font-semibold" disabled={loading || code.length !== 6} type="submit">
           {loading ? "Verifying…" : "Verify"}
         </Button>
 
         <div className="flex items-center justify-between text-sm">
           <button
             type="button"
-            onClick={resend}
+            onClick={() => request("resend")}
             disabled={cooldown > 0}
             className="font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
           >
             {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
           </button>
-          <button
-            type="button"
-            className="text-muted-foreground hover:text-foreground"
-            onClick={() => router.replace("/login")}
-          >
+          <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => router.replace("/login")}>
             Skip for now
           </button>
         </div>

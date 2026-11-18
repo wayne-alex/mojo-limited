@@ -1,30 +1,27 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Compass, Lock, Search } from "lucide-react";
+import { Compass, Search } from "lucide-react";
 import { useFeed } from "@/hooks/use-jobs";
+import { useWallet } from "@/hooks/use-wallet";
 import { useAuth } from "@/providers/auth-provider";
+import { passes } from "@/lib/format";
 import { JobCard } from "@/components/job-card";
-import { EmptyState, PageHeader, Pill, Skeleton } from "@/components/page-kit";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/page-kit";
+import { EmptyNote, PageHead, Panel, StatStrip, UnderlineTabs } from "@/components/worker/ui";
 
-type Filter = "all" | "available" | "bid";
-
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All jobs" },
-  { id: "available", label: "Available to me" },
-  { id: "bid", label: "I've bid" },
-];
+type Filter = "available" | "all" | "bid";
 
 export default function WorkerFeedPage() {
   const { user } = useAuth();
   const { jobs, isLoading } = useFeed();
+  const { wallet } = useWallet();
   const [filter, setFilter] = useState<Filter>("available");
   const [query, setQuery] = useState("");
 
   const level = user?.worker_profile?.level ?? 1;
-  const lockedCount = jobs.filter((j) => j.locked).length;
+  const available = jobs.filter((j) => !j.locked).length;
+  const bidCount = jobs.filter((j) => j.already_bid).length;
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -39,74 +36,76 @@ export default function WorkerFeedPage() {
           j.required_skills.some((s) => s.name.toLowerCase().includes(q))
         );
       })
-      // Jobs you can actually bid on first.
       .sort((a, b) => Number(a.locked) - Number(b.locked));
   }, [jobs, filter, query]);
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageHead
+        eyebrow="Marketplace"
         title="Find work"
-        description={`${jobs.length} open job${jobs.length === 1 ? "" : "s"} right now`}
-        action={<Pill tone="info">You&apos;re Level {level}</Pill>}
+        description="Jobs matched to your level and skills. Bid with passes, get hired, get paid to M-Pesa."
       />
 
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by title, skill or keyword"
-          className="h-11 rounded-xl pl-10"
-        />
-      </div>
+      <StatStrip
+        items={[
+          { label: "Open jobs", value: isLoading ? "–" : jobs.length },
+          { label: "You can bid on", value: isLoading ? "–" : available },
+          { label: "Your level", value: level },
+          { label: "Passes", value: wallet?.pass ? passes(wallet.pass.available) : "–" },
+        ]}
+      />
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            onClick={() => setFilter(f.id)}
-            className={cn(
-              "shrink-0 rounded-full border px-4 py-1.5 text-sm transition",
-              filter === f.id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      {isLoading ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-44" />
-          ))}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-80">
+            <UnderlineTabs
+              value={filter}
+              onChange={setFilter}
+              tabs={[
+                { id: "available", label: "Available to me", count: available },
+                { id: "all", label: "All jobs", count: jobs.length },
+                { id: "bid", label: "My bids", count: bidCount },
+              ]}
+            />
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search jobs"
+              className="h-9 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15"
+            />
+          </div>
         </div>
-      ) : visible.length === 0 ? (
-        <EmptyState
-          icon={Compass}
-          title={query ? "No jobs match your search" : "No jobs here yet"}
-          text={
-            filter === "available" && lockedCount > 0
-              ? `${lockedCount} job${lockedCount === 1 ? " is" : "s are"} locked until you level up or add skills. Switch to "All jobs" to preview them.`
-              : "New jobs appear all the time. Check back soon."
-          }
-        />
-      ) : (
-        <div className="grid gap-3">
-          {visible.map((job) => (
-            <JobCard key={job.id} job={job} />
-          ))}
-        </div>
-      )}
 
-      {!isLoading && filter === "available" && lockedCount > 0 && visible.length > 0 && (
-        <p className="flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-          <Lock className="h-3.5 w-3.5" /> {lockedCount} more job{lockedCount === 1 ? "" : "s"} locked. See &quot;All jobs&quot;.
-        </p>
-      )}
+        <Panel flush>
+          {isLoading ? (
+            <div className="space-y-px p-5">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="mb-3 h-16" />
+              ))}
+            </div>
+          ) : visible.length === 0 ? (
+            <EmptyNote
+              icon={Compass}
+              title={query ? "No jobs match your search" : "Nothing here right now"}
+              text={
+                filter === "available" && jobs.length > available
+                  ? `${jobs.length - available} more jobs need a higher level or extra skills. Open "All jobs" to preview them.`
+                  : "New jobs are posted all the time. Check back soon."
+              }
+            />
+          ) : (
+            <div className="divide-y">
+              {visible.map((job) => (
+                <JobCard key={job.id} job={job} />
+              ))}
+            </div>
+          )}
+        </Panel>
+      </div>
     </div>
   );
 }

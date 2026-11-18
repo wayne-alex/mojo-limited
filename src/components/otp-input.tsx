@@ -59,7 +59,7 @@ export function OtpInput({
           disabled={disabled}
           aria-label={`Digit ${i + 1}`}
           className={cn(
-            "h-14 w-full min-w-0 rounded-xl border bg-background text-center text-2xl font-semibold outline-none transition",
+            "h-12 w-full min-w-0 rounded-lg border bg-background text-center font-heading text-xl font-semibold outline-none transition",
             "focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-50",
             value[i] && "border-primary/60",
           )}
