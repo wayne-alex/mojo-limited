@@ -70,8 +70,30 @@ export interface Job {
   completed_at: string | null;
   created_at: string;
   client_username: string;
+
+  // New fields for AI + survey + uploads
+  job_type: "freelance" | "survey";
+  allow_ai: boolean;
+  ai_score: string | null;
+  attachment: string | null;
+  attachment_url?: string | null;
+  delivery_text: string;
+  delivery_file_url: string | null;
+  survey_questions?: SurveyQuestion[] | null;
 }
 
+export interface SurveyQuestion {
+  id: number;
+  type: "multiple_choice" | "true_false" | "short_answer";
+  question: string;
+  options?: string[];
+  correct_answer?: string;
+}
+
+export interface JobDetail extends Job {
+  bids?: Bid[];
+  my_bid?: Bid | null;
+}
 export interface JobFeedRow extends Job {
   locked: boolean;
   lock_reason: "level" | "skills" | null;
@@ -97,10 +119,6 @@ export interface BidWithBreakdown extends Bid {
   score_breakdown: Record<string, number>;
 }
 
-export interface JobDetail extends Job {
-  bids?: Bid[];
-  my_bid?: Bid | null;
-}
 
 export interface Wallet {
   id: string;
