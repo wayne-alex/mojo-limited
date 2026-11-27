@@ -11,7 +11,10 @@ export type NotificationKind =
   | "withdrawal_paid" | "withdrawal_failed" | "rating_received" | "generic";
 
 // Entities
-export interface Skill { id: number; name: string; }
+export interface Skill {
+  id: number;
+  name: string;
+}
 
 export interface WorkerProfile {
   level: number;
@@ -42,13 +45,28 @@ export interface User {
   email: string;
   role: Role;
   is_verified: boolean;
+  default_currency?: string;
   worker_profile: WorkerProfile | null;
   client_profile: ClientProfile | null;
   date_joined: string;
 }
 
-export interface Tokens { access: string; refresh: string; }
-export interface AuthResponse { user: User; tokens: Tokens; }
+export interface Tokens {
+  access: string;
+  refresh: string;
+}
+export interface AuthResponse {
+  user: User;
+  tokens: Tokens;
+}
+
+export interface SurveyQuestion {
+  id: number;
+  type: "multiple_choice" | "true_false" | "short_answer";
+  question: string;
+  options?: string[];
+  correct_answer?: string;
+}
 
 export interface Job {
   id: string;
@@ -71,32 +89,19 @@ export interface Job {
   created_at: string;
   client_username: string;
 
-  // New fields for AI + survey + uploads
+  // New fields
   job_type: "freelance" | "survey";
   allow_ai: boolean;
-  ai_score: string | null;
+  ai_score: string | number | null;
   attachment: string | null;
-  attachment_url?: string | null;
   delivery_text: string;
   delivery_file_url: string | null;
   survey_questions?: SurveyQuestion[] | null;
 }
 
-export interface SurveyQuestion {
-  id: number;
-  type: "multiple_choice" | "true_false" | "short_answer";
-  question: string;
-  options?: string[];
-  correct_answer?: string;
-}
-
-export interface JobDetail extends Job {
-  bids?: Bid[];
-  my_bid?: Bid | null;
-}
 export interface JobFeedRow extends Job {
   locked: boolean;
-  lock_reason: "level" | "skills" | null;
+  lock_reason: "level" | "skills" | "testing" | null;
   already_bid: boolean;
   can_bid: boolean;
 }
@@ -119,6 +124,10 @@ export interface BidWithBreakdown extends Bid {
   score_breakdown: Record<string, number>;
 }
 
+export interface JobDetail extends Job {
+  bids?: Bid[];
+  my_bid?: Bid | null;
+}
 
 export interface Wallet {
   id: string;
@@ -155,4 +164,8 @@ export interface PaystackInitiateResponse {
   authorization_url: string;
 }
 
-export interface ApiError { error?: string[]; detail?: string; [field: string]: unknown; }
+export interface ApiError {
+  error?: string[];
+  detail?: string;
+  [field: string]: unknown;
+}

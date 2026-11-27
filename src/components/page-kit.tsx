@@ -1,28 +1,36 @@
-import { ReactNode } from "react";
+"use client";
+
 import Link from "next/link";
-import { ArrowLeft, Star, type LucideIcon } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { JOB_STATUS, TONE_CLASSES } from "@/lib/constants";
 import type { JobStatus } from "@/lib/types";
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-xl bg-muted", className)} />;
-}
+// ---------- Pill ----------
+
+export type Tone = "default" | "success" | "warning" | "danger" | "info";
+
+const PILL_TONES: Record<Tone, string> = {
+  default: "bg-muted text-muted-foreground",
+  success: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  warning: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  danger: "bg-red-500/10 text-red-700 dark:text-red-400",
+  info: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+};
 
 export function Pill({
-  tone = "neutral",
+  tone = "default",
   children,
   className,
 }: {
-  tone?: keyof typeof TONE_CLASSES;
-  children: ReactNode;
+  tone?: Tone;
+  children: React.ReactNode;
   className?: string;
 }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium",
-        TONE_CLASSES[tone],
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+        PILL_TONES[tone],
         className,
       )}
     >
@@ -31,21 +39,44 @@ export function Pill({
   );
 }
 
+// ---------- Job status badge ----------
+
+const STATUS_TONES: Record<JobStatus, Tone> = {
+  draft: "default",
+  open: "info",
+  bid_accepted: "info",
+  in_progress: "info",
+  delivered: "warning",
+  completed: "success",
+  disputed: "danger",
+  cancelled: "default",
+};
+
+const STATUS_LABELS: Record<JobStatus, string> = {
+  draft: "Draft",
+  open: "Open",
+  bid_accepted: "Hired",
+  in_progress: "Working",
+  delivered: "Delivered",
+  completed: "Completed",
+  disputed: "Disputed",
+  cancelled: "Cancelled",
+};
+
 export function JobStatusBadge({ status }: { status: JobStatus }) {
-  const s = JOB_STATUS[status] ?? { label: status, tone: "neutral" as const };
-  return <Pill tone={s.tone}>{s.label}</Pill>;
+  return <Pill tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Pill>;
 }
+
+// ---------- Page header ----------
 
 export function PageHeader({
   title,
   description,
-  action,
   backHref,
-  backLabel = "Back",
+  backLabel,
 }: {
-  title: ReactNode;
-  description?: ReactNode;
-  action?: ReactNode;
+  title: React.ReactNode;
+  description?: React.ReactNode;
   backHref?: string;
   backLabel?: string;
 }) {
@@ -54,68 +85,28 @@ export function PageHeader({
       {backHref && (
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> {backLabel}
+          <ChevronLeft className="h-4 w-4" /> {backLabel ?? "Back"}
         </Link>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
-        </div>
-        {action}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        {description && (
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        )}
       </div>
     </div>
   );
 }
 
-export function EmptyState({
-  icon: Icon,
-  title,
-  text,
-  action,
-}: {
-  icon: LucideIcon;
-  title: string;
-  text?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <Icon className="h-7 w-7" />
-      </span>
-      <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-      {text && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>}
-      {action && <div className="mt-5">{action}</div>}
-    </div>
-  );
+// ---------- Skeleton ----------
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("animate-pulse rounded-xl bg-muted", className)} />;
 }
 
-export function StatCard({
-  label,
-  value,
-  icon: Icon,
-  tone = "neutral",
-}: {
-  label: string;
-  value: ReactNode;
-  icon: LucideIcon;
-  tone?: keyof typeof TONE_CLASSES;
-}) {
-  return (
-    <div className="rounded-2xl border bg-card p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", TONE_CLASSES[tone])}>
-          <Icon className="h-4 w-4" />
-        </span>
-      </div>
-      <p className="mt-2 text-2xl font-bold tracking-tight">{value}</p>
-    </div>
-  );
-}
+// ---------- Star rating ----------
 
 export function StarRating({
   value,
@@ -126,31 +117,24 @@ export function StarRating({
   onChange?: (v: number) => void;
   size?: "sm" | "md" | "lg";
 }) {
-  const dim = size === "lg" ? "h-9 w-9" : size === "sm" ? "h-4 w-4" : "h-6 w-6";
+  const sizes = { sm: "h-4 w-4", md: "h-5 w-5", lg: "h-8 w-8" };
   return (
-    <div className="flex gap-1" role={onChange ? "radiogroup" : undefined} aria-label="Rating">
-      {[1, 2, 3, 4, 5].map((n) => {
-        const star = (
-          <Star
-            className={cn(dim, n <= value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")}
-          />
-        );
-        return onChange ? (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={n === value}
-            aria-label={`${n} star${n > 1 ? "s" : ""}`}
-            onClick={() => onChange(n)}
-            className="rounded-md transition hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {star}
-          </button>
-        ) : (
-          <span key={n}>{star}</span>
-        );
-      })}
+    <div className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => onChange?.(n)}
+          disabled={!onChange}
+          className={cn(
+            "transition",
+            n <= value ? "text-amber-500" : "text-muted-foreground",
+            onChange && "hover:scale-110 cursor-pointer",
+          )}
+        >
+          ★
+        </button>
+      ))}
     </div>
   );
 }

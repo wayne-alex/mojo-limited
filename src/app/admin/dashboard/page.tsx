@@ -9,7 +9,12 @@ export default function AdminDashboardPage() {
   const { data: metrics, isLoading } = useDashboard();
   const { data: revenue } = useRevenue();
 
-  if (isLoading) return <p className="text-center text-muted-foreground py-12">Loading metrics…</p>;
+  if (isLoading) {
+    return <p className="py-12 text-center text-muted-foreground">Loading metrics…</p>;
+  }
+  if (!metrics) {
+    return <p className="py-12 text-center text-muted-foreground">No data available.</p>;
+  }
 
   return (
     <div className="space-y-8">
@@ -18,15 +23,14 @@ export default function AdminDashboardPage() {
         <p className="text-sm text-muted-foreground">Real-time metrics across Mojo.</p>
       </div>
 
-      {/* Top KPI Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Escrow Held</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{money(metrics?.escrow_held_total)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Locked in active jobs</p>
+            <p className="text-2xl font-bold">{money(metrics.escrow_held_total)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Locked in active jobs</p>
           </CardContent>
         </Card>
 
@@ -35,8 +39,8 @@ export default function AdminDashboardPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Fees Earned</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-green-600">{money(metrics?.fees_earned_total)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Platform revenue</p>
+            <p className="text-2xl font-bold text-green-600">{money(metrics.fees_earned_total)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Platform revenue</p>
           </CardContent>
         </Card>
 
@@ -45,8 +49,8 @@ export default function AdminDashboardPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Pending Payouts</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{money(metrics?.payouts_pending)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Worker earnings in 48h hold</p>
+            <p className="text-2xl font-bold">{money(metrics.payouts_pending)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Worker earnings in 48h hold</p>
           </CardContent>
         </Card>
 
@@ -55,14 +59,13 @@ export default function AdminDashboardPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Active Jobs</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{metrics?.active_jobs || 0}</p>
-            <p className="text-xs text-muted-foreground mt-1">Open, in-progress, or delivered</p>
+            <p className="text-2xl font-bold">{metrics.active_jobs}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Open, in-progress, or delivered</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {/* User Breakdown */}
         <Card>
           <CardHeader>
             <CardTitle>Community</CardTitle>
@@ -70,16 +73,15 @@ export default function AdminDashboardPage() {
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Workers</span>
-              <Badge variant="secondary" className="text-lg">{metrics?.users?.workers || 0}</Badge>
+              <Badge variant="secondary" className="text-lg">{metrics.users.workers}</Badge>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Clients</span>
-              <Badge variant="secondary" className="text-lg">{metrics?.users?.clients || 0}</Badge>
+              <Badge variant="secondary" className="text-lg">{metrics.users.clients}</Badge>
             </div>
           </CardContent>
         </Card>
 
-        {/* Revenue Breakdown */}
         <Card>
           <CardHeader>
             <CardTitle>Revenue</CardTitle>
@@ -97,8 +99,7 @@ export default function AdminDashboardPage() {
         </Card>
       </div>
 
-      {/* Alerts */}
-      {metrics?.open_disputes > 0 && (
+      {metrics.open_disputes > 0 && (
         <div className="rounded-xl border border-destructive/50 bg-destructive/10 p-4 text-destructive">
           <p className="font-semibold">⚠️ {metrics.open_disputes} Open Disputes</p>
           <p className="text-sm">Review them in the disputes queue.</p>

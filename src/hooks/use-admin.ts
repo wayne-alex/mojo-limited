@@ -31,16 +31,14 @@ export function useDashboard() {
 }
 
 export function useRevenue() {
-  const { data, error, isLoading } = useSWR<RevenueMetrics>(
-    "/api/admin/revenue/",
-    fetcher,
-  );
+  const { data, error, isLoading } = useSWR<RevenueMetrics>("/api/admin/revenue/", fetcher);
   return { data, error, isLoading };
 }
 
 export function useDisputeQueue() {
-  const { data, error, isLoading, mutate } = useSWR<
-    { count: number; results: any[] }
-  >("/api/admin/queue/disputes/", fetcher);
+  const { data, error, isLoading, mutate } = useSWR<{ count: number; results: any[] }>(
+    "/api/admin/queue/disputes/",
+    fetcher,
+  );
   return { disputes: data?.results ?? [], error, isLoading, refresh: mutate };
 }
